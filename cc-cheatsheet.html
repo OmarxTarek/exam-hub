@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0b1120" />
+  <title>CC Commute Cheatsheet</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #131c31;
+      --card-2: #19243d;
+      --border: #263554;
+      --ink: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-bg: rgba(56, 189, 248, 0.14);
+      --gold: #fbbf24;
+      --gold-bg: rgba(251, 191, 36, 0.14);
+      --red: #fb7185;
+      --red-bg: rgba(251, 113, 133, 0.13);
+      --green: #4ade80;
+      --green-bg: rgba(74, 222, 128, 0.13);
+      --radius: 14px;
+    }
+
+    body.light {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --card-2: #f8fafc;
+      --border: #cbd5e1;
+      --ink: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-bg: rgba(2, 132, 199, 0.1);
+      --gold: #b45309;
+      --gold-bg: rgba(245, 158, 11, 0.12);
+      --red: #be123c;
+      --red-bg: rgba(244, 63, 94, 0.1);
+      --green: #15803d;
+      --green-bg: rgba(34, 197, 94, 0.12);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      padding: 0 0 80px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    /* Sticky Mobile Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      padding: max(12px, env(safe-area-inset-top)) 14px 10px;
+      backdrop-filter: blur(10px);
+    }
+
+    .topbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      max-width: 720px;
+      margin: 0 auto 10px;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .brand span {
+      font-size: 12px;
+      color: var(--gold);
+      font-weight: 600;
+    }
+
+    .icon-btn {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--ink);
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .search-wrap {
+      max-width: 720px;
+      margin: 0 auto 9px;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 9px 13px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--ink);
+      font-size: 14px;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+    }
+
+    .pills {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      max-width: 720px;
+      margin: 0 auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+
+    .pills::-webkit-scrollbar { display: none; }
+
+    .pill {
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 99px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .pill.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #0b1120;
+    }
+
+    body.light .pill.active { color: #ffffff; }
+
+    /* Content */
+    .wrap {
+      max-width: 720px;
+      margin: 14px auto 0;
+      padding: 0 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .card.hidden { display: none; }
+
+    .card-head {
+      padding: 13px 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      user-select: none;
+      background: var(--card);
+    }
+
+    .card-head-left {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .tag-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--accent-bg);
+      color: var(--accent);
+    }
+
+    .tag.trap { background: var(--red-bg); color: var(--red); }
+    .tag.gold { background: var(--gold-bg); color: var(--gold); }
+    .tag.green { background: var(--green-bg); color: var(--green); }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .chev {
+      font-size: 13px;
+      color: var(--muted);
+      transition: transform 0.18s ease;
+    }
+
+    .card.open .chev { transform: rotate(90deg); }
+
+    .card-body {
+      display: none;
+      padding: 0 15px 15px;
+      border-top: 1px solid var(--border);
+    }
+
+    .card.open .card-body { display: block; }
+
+    .card-body p {
+      margin: 11px 0 8px;
+      font-size: 14.5px;
+    }
+
+    .card-body ul {
+      margin: 8px 0;
+      padding-left: 19px;
+      font-size: 14.5px;
+    }
+
+    .card-body li { margin-bottom: 5px; }
+
+    .formula {
+      margin: 10px 0;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--card-2);
+      border-left: 3px solid var(--accent);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      line-height: 1.55;
+      overflow-x: auto;
+    }
+
+    .formula b { color: var(--accent); }
+
+    .trap-box {
+      margin: 11px 0 2px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--red-bg);
+      border: 1px solid rgba(251, 113, 133, 0.35);
+      font-size: 13.5px;
+      line-height: 1.48;
+    }
+
+    .trap-box strong { color: var(--red); }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin: 10px 0;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      padding: 8px 9px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    th {
+      background: var(--card-2);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      background: var(--card-2);
+      padding: 1px 5px;
+      border-radius: 5px;
+    }
+
+    /* Rapid-fire tap quiz */
+    .qa {
+      margin-top: 10px;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      background: var(--card-2);
+      overflow: hidden;
+    }
+
+    .qa-q {
+      padding: 11px 13px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .qa-a {
+      display: none;
+      padding: 10px 13px;
+      border-top: 1px solid var(--border);
+      background: var(--green-bg);
+      font-size: 13.5px;
+    }
+
+    .qa.show .qa-a { display: block; }
+
+    .count-bar {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 2px;
+    }
+
+    .mini-link {
+      background: none;
+      border: none;
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-row">
+      <div class="brand">
+        <h1>Cloud Computing</h1>
+        <span>Commute Cheatsheet · Exam Sun Dec 27 · Lec 1–10 + Labs</span>
+      </div>
+      <button id="themeBtn" class="icon-btn" type="button">☀ Light</button>
+    </div>
+    <div class="search-wrap">
+      <input id="searchBox" class="search-input" type="search" placeholder="Search: IPv6, Pod, 99.9, 0x704, HIPAA, Docker..." />
+    </div>
+    <div class="pills" role="tablist">
+      <button class="pill active" data-cat="all" type="button">All</button>
+      <button class="pill" data-cat="formulas" type="button">⚡ Formulas</button>
+      <button class="pill" data-cat="tables" type="button">📊 Compare</button>
+      <button class="pill" data-cat="traps" type="button">⚠ Traps</button>
+      <button class="pill" data-cat="labs" type="button">🛠 Azure Labs</button>
+      <button class="pill" data-cat="quiz" type="button">🎯 Tap Quiz</button>
+    </div>
+  </header>
+
+  <main class="wrap" id="cards">
+    <div class="count-bar">
+      <span id="shownCount">Showing all cards</span>
+      <button id="expandAllBtn" class="mini-link" type="button">Expand all</button>
+    </div>
+
+    <!-- 1. TOP TRAPS (PINNED FIRST) -->
+    <section class="card open" data-cats="traps">
+      <div class="card-head">
+        <div class="card-head-left">
+          <div class="tag-row"><span class="tag trap">MUST KNOW</span><span class="tag gold">Sheets 1–2</span></div>
+          <div class="card-title">Top 12 Exam Traps (Read First!)</div>
+        </div>
+        <span class="chev">▸</span>
+      </div>
+      <div class="card-body">
+        <ul>
+          <li><strong>Backbone of Cloud</strong> = <strong>Computer technology</strong> (NOT Virtualization!) <em>(Lec 2 S15, Sheet 2 T/F Q3)</em>.</li>
+          <li><strong>Cloud has 5 components</strong> (NOT 4): Physical, Virtual, Networking, Management SW (<strong>Admins</strong>), Service SW (<strong>Users</strong>).</li>
+          <li><strong>Scalability ≠ Availability:</strong> Scale = up/down resources; Availability = anytime/anywhere access.</li>
+          <li><strong>IPv4 vs IPv6:</strong> IPv4 is limited; <strong>IPv6</strong> has huge address space.</li>
+          <li><strong>Data Center = physical foundation</strong> of cloud; Environmental Controls = Data Center component.</li>
+          <li><strong>Parallel Redundancy:</strong> <code>1 − pⁿ</code> (NOT <code>(1 − p)ⁿ</code>!). <code>0.04³ = 0.000064</code>.</li>
+          <li><strong>Packets &amp; Servers:</strong> ALWAYS round UP (<code>ceil</code>). Binary: <code>1 MB = 1,048,576 B</code>, <code>1 GB = 1,024 MB</code>.</li>
+          <li><strong>Container RAM:</strong> Add Host OS RAM <strong>ONCE</strong>: <code>Host + N × App</code>.</li>
+          <li><strong>K8s smallest unit</strong> = <strong>Pod</strong>. Podman = <strong>daemonless &amp; rootless</strong>.</li>
+          <li><strong>Different OSes on 1 host</strong> (Win + Linux) → ALWAYS <strong>VMs</strong>.</li>
+          <li><strong>Defense in Depth:</strong> Multiply surviving fractions <code>Π(1 − bₖ)</code> — NEVER add %!</li>
+          <li><strong>Shared Responsibility:</strong> <strong>Customer</strong> owns data, apps, IAM, MFA &amp; encryption.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 2. ALL FORMULAS MASTER SHEET -->
+    <section class="card open" data-cats="formulas">
+      <div class="card-head">
+        <div class="card-head-left">
+          <div class="tag-row"><span class="tag gold">ALL MATH</span><span class="tag">Lec 5–10</span></div>
+          <div class="card-title">Every Exam Formula in One Card</div>
+        </div>
+        <span class="chev">▸</span>
+      </div>
+      <div class="card-body">
+        <div class="formula"><b>30-Day Constants:</b> 720 hrs = 43,200 min | 1 yr = 31,536,000 s</div>
+        <div class="formula"><b>Binary Units:</b> 1 KB = 1,024 B (2¹⁰) | 1 MB = 1,048,576 B (2²⁰) | 1 TB = 1,024 GB</div>
+        <div class="formula"><b>Monthly Bill (L5):</b> Σ(Units × Rate)
+Ex: 450×$0.08 + 800×$0.12 + 120×$0.09 = <b>$142.80</b></div>
+        <div class="formula"><b>SLA Downtime (L5):</b> 43,200 × (1 − A)
+Ex: 99.9% → 43,200 × 0.001 = <b>43.2 min = 0.72 hr</b></div>
+        <div class="formula"><b>Actual Avail (L5):</b> (T_total − T_down) / T_total × 100%
+Ex: 6 hr down / 720 hr → 714 / 720 = <b>99.17%</b></div>
+        <div class="formula"><b>Auto-Scale Savings % (L5):</b> (Fixed − Auto) / Fixed × 100%
+Ex: ($43.20 − $24) / $43.20 = <b>44.44%</b></div>
+        <div class="formula"><b>Min Servers (L5):</b> ⌈ Demand / Capacity ⌉
+Ex: ⌈ 3,200 / 500 ⌉ = <b>7 servers</b> (8 → 80% util)</div>
+        <div class="formula"><b>Parallel Redundancy (L6):</b> P(avail) = 1 − p_failⁿ
+Ex: n=3, p=0.04 → 1 − 0.04³ = 1 − 0.000064 = <b>99.9936%</b></div>
+        <div class="formula"><b>Packet Count (L6):</b> ⌈ (MB × 1,048,576) / Payload_B ⌉
+Ex: 50 MB / 1,000 B = 52,428.8 → <b>52,429 packets</b></div>
+        <div class="formula"><b>IoT Storage GB (L6):</b> (Sensors × MB/day × Days) / 1,024
+Ex: 500 × 2 × 30 / 1,024 = <b>29.30 GB</b></div>
+        <div class="formula"><b>Max VMs on Host (L7):</b> min(⌊CPU/c⌋, ⌊RAM/r⌋, ⌊Disk/d⌋)
+Ex: 32c/128G/2048G ÷ 4c/12G/200G → min(8,10,10) = <b>8 VMs</b></div>
+        <div class="formula"><b>Subnetting (L7):</b> 2ʰ − 2 ≥ Hosts | Prefix = 32 − h | Block = 2ʰ
+Ex: /24, 50 hosts → h=6 (62 hosts), <b>/26 (.192)</b>, 4 nets: .0, .64, .128, .192</div>
+        <div class="formula"><b>VM vs Container RAM (L8):</b>
+VM: N × (GuestOS + App) = 8×(2+1) = <b>24 GB</b>
+Container: HostOS + N×App = 4 + 8×1 = <b>12 GB</b> (50% saved!)</div>
+        <div class="formula"><b>Library / Parallel Dev (L9):</b>
+Code saved: (5×2000−2000)/10000 = <b>80%</b>
+Time saved: 4×3=12 wk vs 3 wk = <b>9 wk (75%)</b></div>
+        <div class="formula"><b>Brute Force (L9):</b> Comb = C^L | Time = C^L / Rate
+62⁷ / 10⁹ ≈ <b>59 min</b> | 94¹² / 10⁹ ≈ <b>15.1M yrs</b></div>
+        <div class="formula"><b>DoS Load (L10):</b> (L + M(1 − b)) / Cap × 100%
+Ex: (200 + 50,000×0.01) / 1,000 = <b>70%</b></div>
+        <div class="formula"><b>Risk / ALE (L10):</b> Σ(pᵢ × Iᵢ) | Net = Reduction − Cost
+Ex: 0.4(100k)+0.3(150k)+0.2(200k)+0.1(200k) = <b>$145k</b></div>
+        <div class="formula"><b>Defense in Depth (L10):</b> R = A₀ × Π(1 − bₖ)
+10,000 →(90%) 1,000 →(80%) 200 →(70%) <b>60 left (99.4% blocked)</b></div>
+        <div class="trap-box"><strong>L7 S18 Slide Flag:</strong> Slide prints <code>16×80% = 12</code>; exact is <strong>12.8</strong>. Both prove 2 servers suffice for 8 units.</div>
+      </div>
+    </section>
+
+    <!-- 3. LECTURE 1–2 -->
+    <section class="card" data-cats="tables traps">
+      <div class="card-head">
+        <div class="card-head-left">
+          <div class="tag-row"><span class="tag">Lec 1–2</span><span class="tag">Foundations</span></div>
+          <div class="card-title">Networking, Cloud &amp; Tech Advances</div>
+        </div>
+        <span class="chev">▸</span>
+      </div>
+      <div class="card-body">
+        <p><strong>Road Analogy:</strong> Vehicles = Data | Roads = Cables/Fiber/Wireless | Tires = Network Adapters | Intersections = Routers/Switches/Hubs | Rules = Protocols (TCP/IP).</p>
+        <p><strong>Evolution:</strong> Early Servers → Server Farms → Cloud Computing.</p>
+        <div class="table-wrap">
+          <table>
+            <tr><th>5 Cloud Components</th><th>5 Data Center Components</th></tr>
+            <tr><td>1. Physical Computers<br>2. Virtual Computers (VMs)<br>3. Networking Devices<br>4. Management SW (<strong>Admins</strong>)<br>5. Service SW (<strong>Users</strong>)</td><td>1. Environmental Controls<br>2. Physical Security<br>3. Storage Systems<br>4. Network Connectivity<br>5. Redundancy &amp; DR</td></tr>
+          </table>
+        </div>
+        <p><strong>4 Characteristics:</strong> Distributed Computing · Scalability (up/down) · Availability (anytime/anywhere) · Resilience (failover + replication).</p>
+        <p><strong>3 Advancement Pillars:</strong></p>
+        <ul>
+          <li><strong>Computer Tech (BACKBONE):</strong> Efficient CPUs, smaller chips, SSDs, GPUs.</li>
+          <li><strong>Virtualization:</strong> Containers, Serverless (no idle pay), VMs/Nested, Network Virt.</li>
+          <li><strong>Networking:</strong> IPv6, Edge Computing (near source), IBN (intent → auto config).</li>
+        </ul>
+        <p><strong>Future (5):</strong> 5G/Wi-Fi 6+, AI/NLP cloud ops, Quantum, Blockchain, IoT.</p>
+      </div>
+    </section>
+
+    <!-- 4. LECTURE 3–4 -->
+    <section class="card" data-cats="tables traps">
+      <div class="card-head">
+        <div class="card-head-left">
+          <div class="tag-row"><span class="tag">Lec 3–4</span><span class="tag">Models &amp; CSPs</span></div>
+          <div class="card-title">Service Models, Providers &amp; Open-Source</div>
+        </div>
+        <span class="chev">▸</span>
+      </div>
+      <div class="card-body">
+        <div class="table-wrap">
+          <table>
+            <tr><th>Model</th><th>Analogy</th><th>Provider Manages</th><th>Examples</th></tr>
+            <tr><td><strong>SaaS</strong></td><td>Rent car</td><td>Everything + auto updates</td><td>M365, Google Docs</td></tr>
+            <tr><td><strong>PaaS</strong></td><td>Equipped kitchen</td><td>Infra + OS + Platform</td><td>App Engine, Heroku, Azure App</td></tr>
+            <tr><td><strong>IaaS</strong></td><td>Empty kitchen</td><td>Physical hardware</td><td>AWS, Azure, GCP</td></tr>
+            <tr><td><strong>DBaaS</strong></td><td>Managed storage</td><td>Infra + DB + backups</td><td>RDS, Azure SQL, Cloud SQL</td></tr>
+          </table>
+        </div>
+        <ul>
+          <li><strong>Turing Test:</strong> <strong>30%</strong> fooled humans; first passed <strong>2014</strong>.</li>
+          <li><strong>MIT Slot Intersection:</strong> Leader gives <strong>RED</strong> to own lane &amp; <strong>GREEN</strong> to perpendicular lane.</li>
+          <li><strong>IBM Cloud:</strong> Hybrid, OpenShift (PaaS), Code Engine (Serverless), Watson, Quantum/<strong>Qiskit</strong>.</li>
+          <li><strong>Azure:</strong> Enterprise SLAs, M365/Teams/OneDrive, PlayFab, <strong>supports Linux!</strong></li>
+          <li><strong>AWS:</strong> S3 (storage), CloudFront (CDN), EMR/Kinesis/QuickSight (data), SageMaker (ML), <strong>Comprehend</strong> (text), <strong>Rekognition</strong> (img/vid), <strong>Lex</strong> (chat), <strong>Kendra</strong> (search).</li>
+          <li><strong>Open-Source:</strong> <strong>Nextcloud</strong> (files on LAMP) · <strong>OpenStack</strong> (infra mgmt) · <strong>OpenShift</strong> (PaaS) · <strong>Eucalyptus</strong> (IaaS, AWS-compatible).</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 5. LECTURE 5, 7, 8 -->
+    <section class="card" data-cats="tables traps">
+      <div class="card-head">
+        <div class="card-head-left">
+          <div class="tag-row"><span class="tag">Lec 5, 7, 8</span><span class="tag">Scaling &amp; Containers</span></div>
+          <div class="card-title">Scaling, Storage, VMs vs Containers &amp; Tools</div>
+        </div>
+        <span class="chev">▸</span>
+      </div>
+      <div class="card-body">
+        <ul>
+          <li><strong>Vertical (Up):</strong> Bigger single machine (RAM/CPU/GB). <strong>Horizontal (Out):</strong> More identical VMs.</li>
+          <li><strong>Demand-Based:</strong> Sudden spikes (ABC Media). <strong>Scheduled:</strong> Predictable times (Univ Library).</li>
+          <li><strong>Storage Models:</strong> Public (elasticity) · Private (dedicated) · <strong>Hybrid</strong> (Private+Public) · <strong>Multi-Cloud</strong> (avoids vendor lock-in).</li>
+          <li><strong>4 Virtual Net Layers (bottom→top):</strong> Hardware → Network Virt → Virtual Net (DHCP/DNS/FW/LB) → Apps.</li>
+        </ul>
+        <div class="table-wrap">
+          <table>
+            <tr><th>Feature</th><th>VMs</th><th>Containers</th></tr>
+            <tr><td>Abstraction</td><td>Hardware</td><td>OS (share host OS)</td></tr>
+            <tr><td>Isolation</td><td>Stronger</td><td>Lighter</td></tr>
+            <tr><td>OS Mix</td><td>Win + Linux OK</td><td>Compatible host OS</td></tr>
+            <tr><td>Weight/Boot</td><td>Heavy / Slower</td><td>Light / Fast</td></tr>
+          </table>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <tr><th>Tool</th><th>Role</th><th>Daemon / Root / CLI</th></tr>
+            <tr><td><strong>Docker</strong></td><td>Run containers</td><td>Daemon: Yes · Root · Docker CLI · Swarm</td></tr>
+            <tr><td><strong>Kubernetes</strong></td><td>Orchestration</td><td>Clusters &amp; <strong>Pods</strong> · RBAC · <code>kubectl</code></td></tr>
+            <tr><td><strong>Podman</strong></td><td>Run containers</td><td><strong>Daemonless · Rootless</strong> · Pods · Podman CLI</td></tr>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. LECTURE 9–10 -->
+    <section class="card" data-cats="tables traps">
+      <div class="card-head">
+        <div class="card-head-left">
+          <div class="tag-row"><span class="tag">Lec 9–10</span><span class="tag">Microservices &amp; Security</span></div>
+          <div class="card-title">Microservices, APIs, CIA &amp; Mitigation</div>
+        </div>
+        <span class="chev">▸</span>
+      </div>
+      <div class="card-body">
+        <p><strong>5-Step Microservice Deploy (L9):</strong> 1. Write Code → 2. Docker Image → 3. <strong>Docker Compose</strong> (local test) → 4. Publish (Docker Hub / ACR) → 5. Deploy (<strong>K8s / Swarm</strong>).</p>
+        <p><strong>Simply Home API:</strong> Catalog · Cart · Payment → Order Fulfillment (5 API benefits: Modularity, Reusability, Scalability, Reliability, Flexibility).</p>
+        <p><strong>CIA Triad:</strong> <strong>C</strong>onfidentiality (no unauthorized access) · <strong>I</strong>ntegrity (no unauthorized edit) · <strong>A</strong>vailability (accessible).</p>
+        <p><strong>Compliance:</strong> <strong>HIPAA</strong> = health info · <strong>PCI DSS</strong> = credit cards. <strong>5 Practices:</strong> Assess → Control → Monitor → Educate → Review.</p>
+        <p><strong>5 Vulnerabilities:</strong> Misconfiguration · Poor Access Mgmt · Insecure APIs · System Vulnerabilities · Lack of Monitoring.</p>
+        <p><strong>4 Mitigations:</strong> Shared Responsibility · Defense in Depth · Least Privilege · Patching &amp; Updating.</p>
+        <div class="trap-box"><strong>L9 S19–20 Header Bug:</strong> Mislabeled "Parallel Development" with typo "worestcase" — it's the Password Brute-Force problem!</div>
+      </div>
+    </section>
+
+    <!-- 7. AZURE LABS 1–4 -->
+    <section class="card" data-cats="labs traps">
+      <div class="card-head">
+        <div class="card-head-left">
+          <div class="tag-row"><span class="tag green">HANDS-ON</span><span class="tag">Labs 1–4</span></div>
+          <div class="card-title">Azure Labs Quick Sheet (Ports, Errors, Rules)</div>
+        </div>
+        <span class="chev">▸</span>
+      </div>
+      <div class="card-body">
+        <ul>
+          <li><strong>Lab 1 (Azure VM):</strong> Free <code>$200</code> vs Student <code>$100</code> (no card). Create <code>vm1</code> (<code>RDP 3389</code>, Standard SSD). Always <strong>Stop (Deallocate)</strong> to stop billing!</li>
+          <li><strong>Lab 2 (VMSS + Autoscale):</strong> Uniform, 3 instances + Public IP. <strong>Error <code>0x704</code></strong> = RDP blocked → add NSG rule <strong>TCP <code>3389</code>, Priority <code>100</code></strong> (propagates across scale-vm_0..2). Autoscale: CPU &gt; <code>70%</code>, Duration <code>10m</code>, Cooldown <code>5m</code>, Min <code>3</code>/Max <code>10</code>. Schedule: Thu/Fri → <code>5</code>.</li>
+          <li><strong>Lab 3 (IIS Web Server):</strong> Open <code>RDP 3389</code> + <code>HTTP 80</code> (HTTPS = <code>443</code>). Install <strong>Web Server (IIS)</strong> + Mgmt Console. Custom page goes in <code>C:\inetpub\wwwroot\index.html</code>.</li>
+          <li><strong>Lab 4 (Load Balancer):</strong> L4 (TCP/UDP) Standard Public Regional LB (<code>LB1</code>). Frontend <strong>IPv4</strong> (NOT IPv6!). Backend Pool on same VNet (<code>10.0.0.4</code>, <code>10.0.0.5</code>). Health Probe: <strong>TCP <code>80</code>, <code>5s</code></strong>. Rule: <code>80 → 80</code>.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 8. RAPID-FIRE TAP QUIZ -->
+    <section class="card open" data-cats="quiz traps">
+      <div class="card-head">
+        <div class="card-head-left">
+          <div class="tag-row"><span class="tag green">TAP TO REVEAL</span><span class="tag">10 High-Yield Qs</span></div>
+          <div class="card-title">Last-Minute Rapid-Fire Quiz</div>
+        </div>
+        <span class="chev">▸</span>
+      </div>
+      <div class="card-body">
+        <div class="qa"><div class="qa-q"><span>1. What is the "backbone" of cloud computing?</span><span>+</span></div><div class="qa-a"><strong>Computer technology</strong> (CPUs, SSDs, GPUs) — NOT Virtualization! (Lec 2 S15, Sheet 2 T/F Q3)</div></div>
+        <div class="qa"><div class="qa-q"><span>2. What is the physical foundation of cloud computing?</span><span>+</span></div><div class="qa-a"><strong>Data centers</strong>. (Lec 1 S23, Sheet 1 MCQ Q1)</div></div>
+        <div class="qa"><div class="qa-q"><span>3. Management SW is for ___ ; Service SW is for ___.</span><span>+</span></div><div class="qa-a"><strong>Administrators</strong>; <strong>Users</strong>. (Lec 1 S22)</div></div>
+        <div class="qa"><div class="qa-q"><span>4. 3 independent servers, fail prob = 0.04 each. Availability?</span><span>+</span></div><div class="qa-a"><code>1 − 0.04³ = 1 − 0.000064 = 99.9936%</code>. (Lec 6 S2–3)</div></div>
+        <div class="qa"><div class="qa-q"><span>5. 50 MB file, 1,000 B packets. How many packets?</span><span>+</span></div><div class="qa-a"><code>⌈50 × 1,048,576 / 1,000⌉ = ⌈52,428.8⌉ = 52,429</code>. (Lec 6 S4–5)</div></div>
+        <div class="qa"><div class="qa-q"><span>6. 8 apps (1 GB each) in containers on 4 GB Host OS. Total RAM?</span><span>+</span></div><div class="qa-a"><code>4 + 8×1 = 12 GB</code> (vs 24 GB VMs → <strong>50% saved</strong>). (Lec 8 S14)</div></div>
+        <div class="qa"><div class="qa-q"><span>7. Smallest deployable unit in Kubernetes?</span><span>+</span></div><div class="qa-a"><strong>Pod</strong>. And which tool is daemonless &amp; rootless? <strong>Podman</strong>!</div></div>
+        <div class="qa"><div class="qa-q"><span>8. /24 network needing ≥ 50 hosts per subnet → new prefix?</span><span>+</span></div><div class="qa-a"><code>2⁶ − 2 = 62 ≥ 50</code> → <code>32 − 6 = /26</code> (<code>.192</code>, block 64, 4 subnets).</div></div>
+        <div class="qa"><div class="qa-q"><span>9. Azure VMSS throws RDP Error 0x704. What fixes it?</span><span>+</span></div><div class="qa-a">Add NSG rule allowing <strong>TCP port 3389</strong> (Priority 100). (Lab 2)</div></div>
+        <div class="qa"><div class="qa-q"><span>10. Firewall 90%, IDS 80%, AV 70% on 10,000 attacks. Total blocked?</span><span>+</span></div><div class="qa-a">Surviving: <code>10,000 × 0.1 × 0.2 × 0.3 = 60</code> → <strong>9,940 blocked (99.4%)</strong>.</div></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const cards = Array.from(document.querySelectorAll(".card"));
+    const pills = Array.from(document.querySelectorAll(".pill"));
+    const searchBox = document.getElementById("searchBox");
+    const shownCount = document.getElementById("shownCount");
+    const expandAllBtn = document.getElementById("expandAllBtn");
+    const themeBtn = document.getElementById("themeBtn");
+    let activeCat = "all";
+    let allOpen = false;
+
+    function filterCards() {
+      const q = searchBox.value.trim().toLowerCase();
+      let shown = 0;
+      cards.forEach(card => {
+        const cats = (card.dataset.cats || "").split(/\s+/);
+        const catOk = activeCat === "all" || cats.includes(activeCat);
+        const qOk = !q || card.textContent.toLowerCase().includes(q);
+        const show = catOk && qOk;
+        card.classList.toggle("hidden", !show);
+        if (show) {
+          shown++;
+          if (q || activeCat !== "all") card.classList.add("open");
+        }
+      });
+      shownCount.textContent = shown === cards.length ? `All ${shown} sections` : `${shown} matching section${shown === 1 ? "" : "s"}`;
+    }
+
+    cards.forEach(card => {
+      card.querySelector(".card-head").addEventListener("click", () => card.classList.toggle("open"));
+    });
+
+    pills.forEach(p => {
+      p.addEventListener("click", () => {
+        pills.forEach(x => x.classList.remove("active"));
+        p.classList.add("active");
+        activeCat = p.dataset.cat;
+        filterCards();
+      });
+    });
+
+    searchBox.addEventListener("input", filterCards);
+
+    expandAllBtn.addEventListener("click", () => {
+      allOpen = !allOpen;
+      cards.forEach(c => c.classList.toggle("open", allOpen));
+      expandAllBtn.textContent = allOpen ? "Collapse all" : "Expand all";
+    });
+
+    document.querySelectorAll(".qa-q").forEach(q => {
+      q.addEventListener("click", () => {
+        const parent = q.parentElement;
+        parent.classList.toggle("show");
+        q.lastElementChild.textContent = parent.classList.contains("show") ? "−" : "+";
+      });
+    });
+
+    themeBtn.addEventListener("click", () => {
+      const light = document.body.classList.toggle("light");
+      themeBtn.textContent = light ? "☾ Dark" : "☀ Light";
+    });
+  </script>
+</body>
+</html>
