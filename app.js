@@ -92,14 +92,14 @@
     return /^https?:$/i.test(window.location.protocol) && h !== "localhost" && h !== "127.0.0.1" && h !== "";
   }
 
-  function fileOpenHref(localHref, driveUrl) {
-    if (isHostedWeb() && driveUrl) return driveUrl;
-    return localHref || driveUrl || "#";
+  function fileOpenHref(localHref, pagesHref) {
+    if (isHostedWeb() && pagesHref) return pagesHref;
+    return localHref || pagesHref || "#";
   }
 
-  function filePreviewHref(localHref, drivePreviewUrl) {
-    if (isHostedWeb() && drivePreviewUrl) return drivePreviewUrl;
-    return localHref || drivePreviewUrl || null;
+  function filePreviewHref(localHref, pagesHref) {
+    if (isHostedWeb() && pagesHref) return pagesHref;
+    return localHref || pagesHref || null;
   }
 
   function obsidianUrl(vaultPath) {
@@ -967,8 +967,9 @@
         ? lib.pdfs.find(p => p.href === ui.libActivePdfHref)
         : (activeDoc && activeDoc.pdfHref ? lib.pdfs.find(p => p.href === activeDoc.pdfHref) : lib.pdfs[0]);
       const rawPdfHref = ui.libActivePdfHref || (activeDoc && activeDoc.pdfHref) || (lib.pdfs[0] && lib.pdfs[0].href) || null;
-      const pdfOpenUrl = fileOpenHref(rawPdfHref, (pdfObj && pdfObj.driveUrl) || (activeDoc && activeDoc.pdfDriveUrl));
-      const pdfPreviewUrl = filePreviewHref(rawPdfHref, (pdfObj && pdfObj.drivePreviewUrl) || (activeDoc && activeDoc.pdfDrivePreviewUrl));
+      const pagesUrl = (pdfObj && pdfObj.pagesHref) || (activeDoc && activeDoc.pdfPagesHref) || null;
+      const pdfOpenUrl = fileOpenHref(rawPdfHref, pagesUrl);
+      const pdfPreviewUrl = filePreviewHref(rawPdfHref, pagesUrl);
       const pdfName = ui.libActivePdfName || (activeDoc && activeDoc.pdfName) || (lib.pdfs[0] && lib.pdfs[0].name) || "Source PDF";
 
       const pillsHtml = `
@@ -1026,7 +1027,7 @@
                   <button id="toggleSplitPdfBtn" class="btn sm ${ui.libSplitPdf ? "primary" : ""}" type="button">
                     ${ui.libSplitPdf ? "Close Split PDF" : "Split View with PDF"}
                   </button>
-                  <a class="btn sm" href="${escHtml(fileOpenHref(activeDoc.pdfHref, activeDoc.pdfDriveUrl))}" target="_blank" rel="noopener" style="text-decoration:none">Open PDF ↗</a>
+                  <a class="btn sm" href="${escHtml(fileOpenHref(activeDoc.pdfHref, activeDoc.pdfPagesHref))}" target="_blank" rel="noopener" style="text-decoration:none">Open PDF ↗</a>
                 ` : ""}
                 <a class="btn sm" href="${escHtml(obsidianUrl(activeDoc.vaultPath))}" style="text-decoration:none">Obsidian</a>
                 <button class="btn sm ${isRead ? "success" : ""}" data-mark-read="${escHtml(activeDoc.id)}" type="button">
@@ -1068,8 +1069,8 @@
         groups[p.category].push(p);
       });
       const previewObj = ui.libActivePdfHref ? lib.pdfs.find(p => p.href === ui.libActivePdfHref) : null;
-      const previewHref = previewObj ? filePreviewHref(previewObj.href, previewObj.drivePreviewUrl) : null;
-      const previewOpenHref = previewObj ? fileOpenHref(previewObj.href, previewObj.driveUrl) : "#";
+      const previewHref = previewObj ? filePreviewHref(previewObj.href, previewObj.pagesHref) : null;
+      const previewOpenHref = previewObj ? fileOpenHref(previewObj.href, previewObj.pagesHref) : "#";
       const previewName = ui.libActivePdfName;
 
       bodyHtml = `
@@ -1081,8 +1082,8 @@
             </div>
             <div class="pdf-grid">
               ${items.map(p => {
-                const openUrl = fileOpenHref(p.href, p.driveUrl);
-                const canPreview = p.ext === "pdf" && (!isHostedWeb() || !!p.drivePreviewUrl);
+                const openUrl = fileOpenHref(p.href, p.pagesHref);
+                const canPreview = p.ext === "pdf";
                 return `
                 <div class="pdf-card ${ui.libActivePdfHref === p.href ? "active-pdf" : ""}">
                   <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
@@ -1092,7 +1093,7 @@
                   <div class="pdf-card-name">${escHtml(p.name)}</div>
                   <div class="pdf-card-actions">
                     ${canPreview ? `<button class="btn primary sm" data-preview-pdf="${escHtml(p.href)}" data-preview-name="${escHtml(p.name)}" type="button">Preview Here</button>` : ""}
-                    ${(isHostedWeb() && !p.driveUrl) ? `<span class="badge">Local only</span>` : `<a class="btn sm" href="${escHtml(openUrl)}" target="_blank" rel="noopener" style="text-decoration:none">${isHostedWeb() ? "Open in Drive ↗" : "Open File ↗"}</a>`}
+                    <a class="btn sm" href="${escHtml(openUrl)}" target="_blank" rel="noopener" style="text-decoration:none">Open File ↗</a>
                   </div>
                 </div>
               `;}).join("")}
@@ -1105,13 +1106,13 @@
             <div class="pdf-pane-bar">
               <strong>Previewing: ${escHtml(previewName || "PDF")}</strong>
               <div style="display:flex;gap:6px">
-                <a class="btn sm" href="${escHtml(previewOpenHref)}" target="_blank" rel="noopener" style="text-decoration:none">${isHostedWeb() ? "Open in Drive ↗" : "Open in New Tab ↗"}</a>
+                <a class="btn sm" href="${escHtml(previewOpenHref)}" target="_blank" rel="noopener" style="text-decoration:none">Open in New Tab ↗</a>
                 <button id="closePdfPreviewBtn" class="btn sm" type="button">Close Preview</button>
               </div>
             </div>
-            <iframe class="pdf-frame" src="${escHtml(previewHref)}" allow="autoplay" title="${escHtml(previewName || "PDF")}"></iframe>
+            <iframe class="pdf-frame" src="${escHtml(previewHref)}" title="${escHtml(previewName || "PDF")}"></iframe>
           </div>
-        ` : `<div class="panel"><p class="muted-note">Click <strong>Preview Here</strong> on any PDF above to inspect original slides, sheets, or question banks right inside Exam Hub, or click <strong>${isHostedWeb() ? "Open in Drive ↗" : "Open File ↗"}</strong> for a full browser tab.</p></div>`}
+        ` : `<div class="panel"><p class="muted-note">Click <strong>Preview Here</strong> on any PDF above to inspect original slides, sheets, or question banks right inside Exam Hub, or click <strong>Open File ↗</strong> for a full browser tab.</p></div>`}
       `;
     } else if (sub === "profile" && lib.profile) {
       bodyHtml = `
