@@ -93,12 +93,16 @@
 html, body {
   margin: 0;
   padding: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: 15px;
   line-height: 1.58;
   -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
   color-scheme: light;
 }
 
@@ -158,6 +162,9 @@ code {
 .app-shell {
   display: flex;
   min-height: 100vh;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 .mobile-bar {
@@ -864,7 +871,10 @@ code {
 }
 
 .table-wrap {
+  width: 100%;
+  max-width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .data-table {
@@ -942,6 +952,16 @@ code {
 .progress-fill {
   height: 100%;
   border-radius: 3px;
+}
+
+.bank-summary {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-secondary);
+  white-space: normal;
+  word-break: break-word;
 }
 
 .mono-num {
@@ -2313,6 +2333,22 @@ body.modal-open .pdf-frame {
   max-width: 100%;
 }
 
+/* Prevent any grid/flex child from forcing horizontal page overflow */
+.hero-stage > *,
+.course-masthead > *,
+.day-inspector > *,
+.lib-split-layout > *,
+.panel,
+.doc-sheet,
+.ribbon-shell,
+.ledger-shell,
+.walkthrough-card,
+.mcq-card,
+.roadmap-item {
+  min-width: 0;
+  max-width: 100%;
+}
+
 /* ==================== RESPONSIVE ==================== */
 
 @media (max-width: 960px) {
@@ -2324,12 +2360,13 @@ body.modal-open .pdf-frame {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 10px 16px;
+    padding: max(10px, env(safe-area-inset-top)) 14px 10px;
     background: var(--surface);
     border-bottom: 1px solid var(--rule);
     position: sticky;
     top: 0;
     z-index: 25;
+    width: 100%;
   }
 
   .mobile-title {
@@ -2348,8 +2385,12 @@ body.modal-open .pdf-frame {
     left: 0;
     top: 0;
     bottom: 0;
+    width: min(86vw, 310px);
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
     transform: translateX(-100%);
     transition: transform 0.2s ease;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
   }
 
   .sidebar.open {
@@ -2359,28 +2400,91 @@ body.modal-open .pdf-frame {
   .sidebar-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(12, 17, 27, 0.45);
+    background: rgba(12, 17, 27, 0.5);
     z-index: 28;
   }
 
   .main-workspace {
-    padding: 20px 16px 56px;
+    width: 100%;
+    padding: 16px 12px calc(48px + env(safe-area-inset-bottom));
+    overflow-x: clip;
+  }
+
+  .view-container {
+    width: 100%;
+    max-width: 100%;
   }
 
   .hero-stage, .course-masthead {
     grid-template-columns: 1fr;
-    padding: 22px 20px;
+    gap: 18px;
+    padding: 20px 16px;
+    border-radius: var(--radius);
+  }
+
+  .hero-headline {
+    font-size: 26px;
+    max-width: 100%;
+  }
+
+  .hero-copy {
+    font-size: 14px;
+    margin: 10px 0 16px;
+  }
+
+  .hero-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .hero-actions .btn:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .hero-actions .btn {
+    width: 100%;
+    padding: 10px 12px;
+    font-size: 13px;
   }
 
   .hero-ring-panel, .course-ring-box {
     border-left: none;
     border-top: 1px solid var(--rule);
     padding: 16px 0 0;
+    width: 100%;
+    flex-direction: row;
     justify-content: flex-start;
+    gap: 16px;
+  }
+
+  .hero-ring-caption {
+    text-align: left;
+  }
+
+  .section-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .ribbon-track {
+    padding: 12px;
+    -webkit-overflow-scrolling: touch;
   }
 
   .day-inspector {
     grid-template-columns: 1fr;
+    padding: 16px;
+    gap: 16px;
+  }
+
+  .day-phase-title {
+    font-size: 18px;
+  }
+
+  .task-checklist li label {
+    font-size: 14px;
   }
 
   .day-quick-stack {
@@ -2390,6 +2494,68 @@ body.modal-open .pdf-frame {
     border-top: 1px solid var(--rule);
     display: grid;
     grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .day-quick-stack .btn {
+    width: 100%;
+    font-size: 12.5px;
+    padding: 9px 8px;
+  }
+
+  /* Scrollable single-line tabs on mobile */
+  .tab-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 2px;
+    padding-bottom: 1px;
+  }
+
+  .tab-bar::-webkit-scrollbar { display: none; }
+
+  .tab-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+    padding: 10px 11px;
+    font-size: 13px;
+  }
+
+  .lib-subtabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+
+  .lib-subtabs::-webkit-scrollbar { display: none; }
+
+  .lib-subtab {
+    flex-shrink: 0;
+    white-space: nowrap;
+    padding: 8px 11px;
+    font-size: 12.5px;
+  }
+
+  /* Filter bar stacks cleanly without iOS zoom */
+  .filter-bar {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  .filter-select, .filter-input {
+    width: 100%;
+    min-width: 0;
+    font-size: 16px;
+    padding: 8px 10px;
+  }
+
+  /* Prevent iOS auto-zoom on inputs & search */
+  .search-input-row input,
+  .scratchpad {
+    font-size: 16px;
   }
 
   .lib-split-layout.split-open {
@@ -2398,10 +2564,176 @@ body.modal-open .pdf-frame {
 
   .pdf-pane {
     position: static;
+    height: 75vh;
+    min-height: 440px;
+  }
+
+  .doc-toolbar {
+    padding: 12px 14px;
+  }
+
+  .doc-toc-bar {
+    padding: 8px 12px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .doc-toc-link {
+    flex-shrink: 0;
+    white-space: nowrap;
   }
 
   .doc-body {
-    padding: 18px 16px 26px;
+    padding: 16px 14px 24px;
+    font-size: 15.5px;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+  }
+
+  .doc-body pre {
+    font-size: 12px;
+    padding: 11px 12px;
+  }
+
+  .walkthrough-card, .mcq-card, .panel {
+    padding: 16px 14px;
+  }
+
+  .roadmap-item {
+    padding: 16px 14px;
+  }
+
+  .proof-spine {
+    padding-left: 24px;
+  }
+
+  .step-node {
+    left: -23px;
+    width: 18px;
+    height: 18px;
+    font-size: 10px;
+  }
+
+  .flashcard-face {
+    padding: 20px 18px;
+  }
+
+  .flashcard-body {
+    font-size: 18.5px;
+    margin: 18px 0;
+  }
+
+  .flashcard-controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .flashcard-controls > div {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+
+  .exam-sticky-bar {
+    top: 52px;
+    padding: 10px 12px;
+  }
+
+  .modal-overlay {
+    padding: max(16px, env(safe-area-inset-top)) 10px 16px;
+  }
+
+  .modal-sheet {
+    max-height: 86vh;
+  }
+
+  .pdf-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Native stacked cards for Readiness Ledger on phones (< 768px) */
+@media (max-width: 767px) {
+  .ledger-shell {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+  }
+
+  .ledger-table,
+  .ledger-table tbody,
+  .ledger-table tr,
+  .ledger-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .ledger-table thead {
+    display: none;
+  }
+
+  .ledger-table tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .ledger-table tr {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    box-shadow: var(--shadow-subtle);
+  }
+
+  .ledger-table td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--rule) 55%, transparent);
+    gap: 10px;
+  }
+
+  .ledger-table td:first-child {
+    padding: 0 0 10px;
+    border-bottom: 1px solid var(--rule);
+    margin-bottom: 4px;
+  }
+
+  .ledger-table td:last-child {
+    border-bottom: none;
+    padding: 10px 0 0;
+  }
+
+  .ledger-table td[data-label]::before {
+    content: attr(data-label);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-muted);
+  }
+
+  .ledger-table td:last-child .btn {
+    width: 100%;
+    padding: 9px 12px;
+  }
+
+  .ledger-table .progress-inline {
+    min-width: 120px;
+  }
+
+  .ledger-table td[data-label="Exam"] br {
+    display: none;
+  }
+
+  .ledger-table td[data-label="Exam"] .muted-note {
+    margin-left: 6px;
+  }
+
+  .callout-row {
+    grid-template-columns: 1fr;
   }
 }
 

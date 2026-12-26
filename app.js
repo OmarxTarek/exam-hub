@@ -723,14 +723,14 @@
               </div>
             </div>
           </td>
-          <td class="mono-num"><strong>${shortDate(c.examDate)}</strong><br><span class="muted-note" style="font-size:11px">${leftText}</span></td>
-          <td class="mono-num">${s.rDone}/${s.rTotal}</td>
-          <td class="mono-num">${s.wDone}/${s.wTotal}</td>
-          <td class="mono-num">${mcqAcc}</td>
-          <td class="mono-num">${s.wrFull}/${s.wrTotal}</td>
-          <td class="mono-num">${s.fMastered}/${s.fTotal}</td>
-          <td class="mono-num">${mockText}</td>
-          <td>
+          <td class="mono-num" data-label="Exam"><strong>${shortDate(c.examDate)}</strong><br><span class="muted-note" style="font-size:11px">${leftText}</span></td>
+          <td class="mono-num" data-label="Roadmap">${s.rDone}/${s.rTotal}</td>
+          <td class="mono-num" data-label="Proofs / Num">${s.wDone}/${s.wTotal}</td>
+          <td class="mono-num" data-label="MCQ Acc">${mcqAcc}</td>
+          <td class="mono-num" data-label="Written">${s.wrFull}/${s.wrTotal}</td>
+          <td class="mono-num" data-label="Cards">${s.fMastered}/${s.fTotal}</td>
+          <td class="mono-num" data-label="Mock">${mockText}</td>
+          <td data-label="Overall">
             <div class="progress-inline">
               <div class="progress-track"><div class="progress-fill" style="width:${s.overallPct}%;background:${escHtml(c.accent)}"></div></div>
               <span class="mono-num">${s.overallPct}%</span>
@@ -796,11 +796,11 @@
       <section class="section-block">
         <div class="section-head">
           <h3 class="section-title">Course Readiness Ledger</h3>
-          <span class="mono-num">Bank: ${totals.rTotal} topics, ${totals.wTotal} walkthroughs, ${totals.qTotal} MCQs, ${totals.wrTotal} written, ${totals.fTotal} flashcards</span>
+          <span class="bank-summary">Bank: ${totals.rTotal} topics, ${totals.wTotal} walkthroughs, ${totals.qTotal} MCQs, ${totals.wrTotal} written, ${totals.fTotal} flashcards</span>
         </div>
         <div class="ledger-shell">
           <div class="table-wrap">
-            <table class="data-table">
+            <table class="data-table ledger-table">
               <thead>
                 <tr>
                   <th>Course</th>
