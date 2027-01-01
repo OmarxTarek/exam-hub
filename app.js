@@ -783,10 +783,10 @@
           <section class="section-block">
             <div class="section-head">
               <h3 class="section-title">GPA Snapshot &amp; What-If Simulator</h3>
-              <span class="bank-summary">Synced with GPA Calculator · Private by default (no personal grades hardcoded)</span>
+              <span class="bank-summary">Synced with GPA Calculator · Saved privately in your browser</span>
             </div>
             <div class="panel" style="padding:16px 18px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">
-              <p class="muted-note" style="margin:0;max-width:560px">Your GPA data is kept private and blank by default so this site is safe to push to GitHub. Click <strong>Load My GPA</strong> (local only) or open the full calculator to enter your own courses.</p>
+              <p class="muted-note" style="margin:0;max-width:560px">Track your courses, test what-if final scores, and calculate your SGPA/CGPA — everything stays privately in your browser.</p>
               <div style="display:flex;flex-wrap:wrap;gap:8px">
                 ${hasLocalPrivate ? `<button id="dashLoadMyGpaBtn" class="btn primary" type="button">Load My GPA</button>` : ""}
                 <button id="dashOpenGpaCalcBtn" class="btn" type="button">Open GPA Calculator</button>
@@ -916,7 +916,7 @@
               </table>
             </div>
           </div>
-          <p class="muted-note" style="margin-top:8px;font-size:12px">Synced directly with the <strong>GPA Calculator</strong> page. Stored only in your browser (never pushed to GitHub). Click <strong>Customize</strong> to add/remove courses or edit the grading scale.</p>
+          <p class="muted-note" style="margin-top:8px;font-size:12px">Synced directly with the <strong>GPA Calculator</strong> page. All grades are stored privately in your browser. Click <strong>Customize</strong> to add/remove courses or edit the grading scale.</p>
         </section>
       `;
     }
@@ -2737,7 +2737,7 @@
         <div class="archive-header">
           <div>
             <h2 class="archive-title">Customizable GPA Calculator</h2>
-            <p class="archive-sub">Saved only in your browser — no personal courses or grades are hardcoded in the site (safe to push to GitHub).</p>
+            <p class="archive-sub">Add your courses, adjust credits or grading scale, and test what-if scores — everything saves privately in your browser.</p>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:6px">
             <button id="gpaAddCourseBtn" class="btn primary" type="button">+ Add Course</button>
