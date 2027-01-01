@@ -3094,8 +3094,7 @@
       { id: "lectures", label: `Lectures (${activeCourse.lectures.length})` },
       { id: "cheatsheets", label: `Cheatsheets (${activeCourse.cheatsheets.length})` },
       { id: "sections", label: `Sections & Labs (${activeCourse.sections.length})` },
-      { id: "files", label: `Source Files (${activeCourse.pdfs.length})` },
-      { id: "profile", label: "Profile" }
+      { id: "files", label: `Source Files (${activeCourse.pdfs.length})` }
     ];
     const tab = tabs.some(t => t.id === ui.archiveTab) ? ui.archiveTab : "lectures";
     let items = [];
@@ -3104,17 +3103,7 @@
     else if (tab === "sections") items = activeCourse.sections;
 
     let bodyHtml = "";
-    if (tab === "profile") {
-      bodyHtml = activeCourse.profile
-        ? `
-          <div class="archive-reader-toolbar">
-            <span class="archive-note-title">${escHtml(activeCourse.profile.title)}</span>
-            <a class="util-btn small" href="${obsidianUrl(activeCourse.profile.vaultPath)}">Open in Obsidian</a>
-          </div>
-          <div class="obsidian-rendered archive-rendered">${renderObsidianMarkdown(activeCourse.profile.markdown)}</div>
-        `
-        : `<p class="muted-note">No course profile found.</p>`;
-    } else if (tab === "files") {
+    if (tab === "files") {
       bodyHtml = activeCourse.pdfs.length
         ? `<div class="archive-files-list">${activeCourse.pdfs.map(f => `
             <a class="archive-file-row" href="${escHtml(f.href)}" target="_blank" rel="noopener">
