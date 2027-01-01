@@ -15,7 +15,24 @@
     writtenDrafts: {},      // { "cc-wr1": "my draft" }
     writtenGrades: {},      // { "cc-wr1": "full" | "partial" | "missed" }
     flashcardStatus: {},    // { "cc-f1": "again" | "good" | "mastered" }
-    mockHistory: {}         // { "cloud-computing": [{ date, score, totalMarks, mcqCorrect, mcqTotal }] }
+    mockHistory: {},        // { "cloud-computing": [{ date, score, totalMarks, mcqCorrect, mcqTotal }] }
+    localFinalEstimates: {}, // LOCAL ONLY: { "machine-learning": 43 }
+    localCourseCredits: {},  // LOCAL ONLY: { "machine-learning": 3 }
+    localOldCredits: null,   // LOCAL ONLY: completed credits before Term 1
+    localOldCGPA: null,      // LOCAL ONLY: cumulative GPA before Term 1
+    customGpa: {
+      oldCredits: 0,
+      oldCgpa: 0,
+      degreeCredits: 134,
+      maxGpa: 4.0,
+      minFinalPass: 15,
+      scale: null, // null => default HUE 4.0 scale
+      courses: [
+        { id: "sample-1", name: "Course 1", credits: 3, cw: 0, cwMax: 50, final: 0, finalMax: 50 },
+        { id: "sample-2", name: "Course 2", credits: 3, cw: 0, cwMax: 50, final: 0, finalMax: 50 },
+        { id: "sample-3", name: "Course 3", credits: 3, cw: 0, cwMax: 50, final: 0, finalMax: 50 }
+      ]
+    }
   };
 
   let progress = loadProgress();
@@ -53,7 +70,11 @@
     flashIndex: 0,
     flashFlipped: false,
     flashDeckOrder: null,
-    mockActive: null
+    mockActive: null,
+    archiveLevel: "level-2",
+    archiveCourseId: null,
+    archiveTab: "lectures",
+    archiveNoteId: null
   };
 
   function loadProgress() {
@@ -743,6 +764,163 @@
       `;
     }).join("");
 
+    function renderPrivateGradesSection() {
+      const cfg = ensureCustomGpa();
+      const hasLocalPrivate = Boolean(window.LOCAL_GRADES && window.LOCAL_GRADES.courses);
+      const scale = (Array.isArray(cfg.scale) && cfg.scale.length)
+        ? [...cfg.scale].sort((a, b) => b.min - a.min)
+        : DEFAULT_GPA_SCALE;
+      const maxGpa = Number(cfg.maxGpa) > 0 ? Number(cfg.maxGpa) : 4.0;
+      const minFinalPass = Number(cfg.minFinalPass) >= 0 ? Number(cfg.minFinalPass) : 15;
+      const oldCredits = Math.max(0, Number(cfg.oldCredits) || 0);
+      const oldCGPA = Math.max(0, Math.min(maxGpa, Number(cfg.oldCgpa) || 0));
+      const degreeTotal = Math.max(1, Number(cfg.degreeCredits) || 134);
+
+      const hasAnyData = cfg.courses.some(c => (Number(c.cw) || 0) > 0 || (Number(c.final) || 0) > 0) || oldCredits > 0 || oldCGPA > 0;
+
+      if (!hasAnyData) {
+        return `
+          <section class="section-block">
+            <div class="section-head">
+              <h3 class="section-title">GPA Snapshot &amp; What-If Simulator</h3>
+              <span class="bank-summary">Synced with GPA Calculator · Private by default (no personal grades hardcoded)</span>
+            </div>
+            <div class="panel" style="padding:16px 18px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">
+              <p class="muted-note" style="margin:0;max-width:560px">Your GPA data is kept private and blank by default so this site is safe to push to GitHub. Click <strong>Load My GPA</strong> (local only) or open the full calculator to enter your own courses.</p>
+              <div style="display:flex;flex-wrap:wrap;gap:8px">
+                ${hasLocalPrivate ? `<button id="dashLoadMyGpaBtn" class="btn primary" type="button">Load My GPA</button>` : ""}
+                <button id="dashOpenGpaCalcBtn" class="btn" type="button">Open GPA Calculator</button>
+              </div>
+            </div>
+          </section>
+        `;
+      }
+
+      const resolveBand = (pct, finalScore, finalMax) => {
+        if (minFinalPass > 0 && finalMax >= minFinalPass && finalScore < minFinalPass) {
+          return { letter: `F (<${minFinalPass})`, pts: 0.0, cls: "hard" };
+        }
+        for (const b of scale) {
+          if (pct >= Number(b.min)) return { letter: b.letter, pts: Number(b.pts), cls: b.cls || "medium" };
+        }
+        return { letter: "F", pts: 0.0, cls: "hard" };
+      };
+      const standingFor = gpa => {
+        const r = gpa / maxGpa;
+        if (r >= 0.875) return "Excellent";
+        if (r >= 0.75) return "Very Good";
+        if (r >= 0.625) return "Good";
+        if (r >= 0.5) return "Pass";
+        if (r >= 0.25) return "Weak";
+        return "Very Weak";
+      };
+      const needText = (cw, cwMax, finalMax, targetPct, isPass = false) => {
+        const totMax = cwMax + finalMax;
+        if (totMax <= 0) return "—";
+        const raw = Math.ceil((targetPct / 100) * totMax - cw);
+        const n = isPass ? Math.max(minFinalPass, raw) : raw;
+        if (n > finalMax) return "—";
+        if (n <= 0) return "Done";
+        return `${n}`;
+      };
+
+      let termQualityPts = 0, termCredits = 0, cwSum = 0, cwMaxSum = 0;
+      const rows = cfg.courses.map((gc, idx) => {
+        const cr = Math.max(0, Number(gc.credits) || 0);
+        const cwMax = Math.max(0, Number(gc.cwMax) || 50);
+        const finalMax = Math.max(0, Number(gc.finalMax) || 50);
+        const cw = Math.max(0, Math.min(cwMax, Number(gc.cw) || 0));
+        const estFinal = Math.max(0, Math.min(finalMax, Number(gc.final) || 0));
+        const total = cw + estFinal;
+        const totMax = cwMax + finalMax;
+        const pct = totMax > 0 ? (total / totMax) * 100 : 0;
+        const band = resolveBand(pct, estFinal, finalMax);
+        termQualityPts += band.pts * cr;
+        termCredits += cr;
+        cwSum += cw;
+        cwMaxSum += cwMax;
+        const matchCourse = getCourse(gc.id);
+        const accent = matchCourse ? matchCourse.accent : "#1e3a8a";
+        return `
+          <tr>
+            <td>
+              <div class="course-cell">
+                <span class="course-cell-bar" style="background:${escHtml(accent)}"></span>
+                <div>
+                  <div class="course-cell-name">${escHtml(gc.name || `Course ${idx + 1}`)}</div>
+                </div>
+              </div>
+            </td>
+            <td class="mono-num">
+              <input type="number" min="0" max="12" step="0.5" value="${cr}" data-dash-gpa="credits" data-dash-idx="${idx}" class="filter-select" style="width:54px;padding:4px 5px;text-align:center" aria-label="Credit hours for ${escHtml(gc.name)}" /> cr
+            </td>
+            <td class="mono-num">
+              <input type="number" min="0" max="${cwMax}" step="0.5" value="${cw}" data-dash-gpa="cw" data-dash-idx="${idx}" class="filter-select" style="width:62px;padding:4px 6px;text-align:center" aria-label="Coursework score for ${escHtml(gc.name)}" /> / ${cwMax}
+            </td>
+            <td class="mono-num">
+              <input type="number" min="0" max="${finalMax}" step="0.5" value="${estFinal}" data-dash-gpa="final" data-dash-idx="${idx}" class="filter-select" style="width:62px;padding:4px 6px;text-align:center" aria-label="Final score for ${escHtml(gc.name)}" /> / ${finalMax}
+            </td>
+            <td class="mono-num"><strong>${total}</strong> / ${totMax}</td>
+            <td><span class="badge ${band.cls}">${escHtml(band.letter)} (${band.pts.toFixed(2)})</span></td>
+            <td class="mono-num" title="Final score needed: 50% (Pass) / 80% / 92%">${needText(cw, cwMax, finalMax, 50, true)} / ${needText(cw, cwMax, finalMax, 80)} / ${needText(cw, cwMax, finalMax, 92)}</td>
+          </tr>
+        `;
+      }).join("");
+
+      const estTermGpa = termCredits ? termQualityPts / termCredits : 0;
+      const totalCredits = oldCredits + termCredits;
+      const newCGPA = totalCredits ? ((oldCredits * oldCGPA) + termQualityPts) / totalCredits : oldCGPA;
+      const delta = newCGPA - oldCGPA;
+      const deltaStr = `${delta >= 0 ? "+" : ""}${delta.toFixed(3)}`;
+      const deltaCls = delta > 0.0005 ? "easy" : delta < -0.0005 ? "hard" : "mono";
+      const cwAvg = cfg.courses.length ? (cwSum / cfg.courses.length).toFixed(1) : "—";
+
+      return `
+        <section class="section-block">
+          <div class="section-head">
+            <h3 class="section-title">GPA Snapshot &amp; What-If Simulator</h3>
+            <span class="bank-summary">Synced with GPA Calculator · Coursework: <strong>${cwSum}/${cwMaxSum} (${cwAvg} avg)</strong> · After term: <strong>${totalCredits}/${degreeTotal} cr</strong></span>
+          </div>
+          <div class="panel" style="padding:14px 18px;margin-bottom:12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;font-size:13px">
+              <label>Completed credits:
+                <input type="number" min="0" max="300" step="1" value="${oldCredits}" id="oldCreditsInput" class="filter-select" style="width:68px;padding:4px 6px;text-align:center;margin-left:5px" />
+              </label>
+              <label>Current CGPA:
+                <input type="number" min="0" max="${maxGpa}" step="0.01" value="${oldCGPA.toFixed(2)}" id="oldCgpaInput" class="filter-select" style="width:72px;padding:4px 6px;text-align:center;margin-left:5px" />
+              </label>
+              <span class="muted-note" style="margin:0">Term credits: <strong class="mono-num">${termCredits}</strong></span>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">
+              <span class="badge mono">SGPA: <strong>${estTermGpa.toFixed(3)}</strong></span>
+              <span class="badge ${deltaCls}" style="font-size:13px;padding:5px 11px">CGPA: <strong>${newCGPA.toFixed(2)}</strong> · ${standingFor(newCGPA)} (${deltaStr})</span>
+              <button id="dashOpenGpaCalcBtn" class="util-btn small" type="button">Customize</button>
+              <button id="dashClearGpaBtn" class="util-btn small danger" type="button">Hide / Reset</button>
+            </div>
+          </div>
+          <div class="ledger-shell">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Course</th>
+                    <th>Credits</th>
+                    <th>Coursework</th>
+                    <th>Final (What-If)</th>
+                    <th>Total</th>
+                    <th>Grade</th>
+                    <th>Need (Pass / 80% / 92%)</th>
+                  </tr>
+                </thead>
+                <tbody>${rows}</tbody>
+              </table>
+            </div>
+          </div>
+          <p class="muted-note" style="margin-top:8px;font-size:12px">Synced directly with the <strong>GPA Calculator</strong> page. Stored only in your browser (never pushed to GitHub). Click <strong>Customize</strong> to add/remove courses or edit the grading scale.</p>
+        </section>
+      `;
+    }
+
     container.innerHTML = `
       <section class="hero-stage" style="--hero-accent:${escHtml(nextCourse ? nextCourse.accent : "#1e3a8a")}">
         <div>
@@ -820,7 +998,88 @@
           </div>
         </div>
       </section>
+
+      ${renderPrivateGradesSection()}
     `;
+
+    const dashLoadBtn = document.getElementById("dashLoadMyGpaBtn");
+    if (dashLoadBtn && window.LOCAL_GRADES && window.LOCAL_GRADES.courses) {
+      dashLoadBtn.onclick = () => {
+        const g = window.LOCAL_GRADES;
+        const cfg = ensureCustomGpa();
+        cfg.oldCredits = Number(g.defaultOldCredits) || 0;
+        cfg.oldCgpa = Number(g.currentCumulativeGPA) || 0;
+        cfg.degreeCredits = Number(g.totalDegreeCredits) || 134;
+        cfg.courses = getCoursesList().filter(c => g.courses[c.id]).map(c => {
+          const gc = g.courses[c.id];
+          return {
+            id: c.id,
+            name: c.name,
+            credits: gc.credits || g.defaultCourseCredits || 3,
+            cw: gc.coursework || 0,
+            cwMax: 50,
+            final: gc.defaultFinalEstimate || 0,
+            finalMax: 50
+          };
+        });
+        saveProgress();
+        renderDashboard();
+        showToast("Loaded your private GPA (synced with GPA Calculator)");
+      };
+    }
+
+    const dashOpenBtn = document.getElementById("dashOpenGpaCalcBtn");
+    if (dashOpenBtn) {
+      dashOpenBtn.onclick = () => navigate("gpa");
+    }
+
+    const dashClearBtn = document.getElementById("dashClearGpaBtn");
+    if (dashClearBtn) {
+      dashClearBtn.onclick = () => {
+        if (!confirm("Hide and reset your GPA data back to blank defaults?")) return;
+        progress.customGpa = structuredClone(defaultState.customGpa);
+        saveProgress();
+        renderDashboard();
+        showToast("GPA data cleared back to blank");
+      };
+    }
+
+    container.querySelectorAll("[data-dash-gpa]").forEach(inp => {
+      inp.onchange = () => {
+        const cfg = ensureCustomGpa();
+        const c = cfg.courses[Number(inp.dataset.dashIdx)];
+        if (!c) return;
+        const f = inp.dataset.dashGpa;
+        let v = Math.max(0, Number(inp.value) || 0);
+        if (f === "cw") v = Math.min(Number(c.cwMax) || 50, v);
+        if (f === "final") v = Math.min(Number(c.finalMax) || 50, v);
+        if (f === "credits") v = Math.min(12, v);
+        c[f] = v;
+        saveProgress();
+        renderDashboard();
+      };
+    });
+
+    const oldCrInp = document.getElementById("oldCreditsInput");
+    if (oldCrInp) {
+      oldCrInp.onchange = () => {
+        const cfg = ensureCustomGpa();
+        cfg.oldCredits = Math.max(0, Number(oldCrInp.value) || 0);
+        saveProgress();
+        renderDashboard();
+      };
+    }
+
+    const oldGpaInp = document.getElementById("oldCgpaInput");
+    if (oldGpaInp) {
+      oldGpaInp.onchange = () => {
+        const cfg = ensureCustomGpa();
+        const maxGpa = Number(cfg.maxGpa) > 0 ? Number(cfg.maxGpa) : 4.0;
+        cfg.oldCgpa = Math.max(0, Math.min(maxGpa, Number(oldGpaInp.value) || 0));
+        saveProgress();
+        renderDashboard();
+      };
+    }
 
     container.querySelectorAll("[data-day]").forEach(btn => {
       btn.onclick = () => {
@@ -2334,11 +2593,599 @@
   function renderCurrentView() {
     if (currentRoute === "dashboard") {
       renderDashboard();
+    } else if (currentRoute === "archive") {
+      renderArchiveView();
+    } else if (currentRoute === "gpa") {
+      renderGpaCalculatorView();
     } else {
       const course = getCourse(currentRoute);
       if (course) renderCourseView(course);
       else renderDashboard();
     }
+  }
+
+  /* ==================== CUSTOMIZABLE PRIVACY-SAFE GPA CALCULATOR ==================== */
+  const DEFAULT_GPA_SCALE = [
+    { letter: "A+", min: 96, pts: 4.0, cls: "easy" },
+    { letter: "A",  min: 92, pts: 3.7, cls: "easy" },
+    { letter: "A-", min: 88, pts: 3.4, cls: "easy" },
+    { letter: "B+", min: 84, pts: 3.2, cls: "past" },
+    { letter: "B",  min: 80, pts: 3.0, cls: "past" },
+    { letter: "B-", min: 76, pts: 2.8, cls: "past" },
+    { letter: "C+", min: 72, pts: 2.6, cls: "medium" },
+    { letter: "C",  min: 68, pts: 2.4, cls: "medium" },
+    { letter: "C-", min: 64, pts: 2.2, cls: "medium" },
+    { letter: "D+", min: 60, pts: 2.0, cls: "medium" },
+    { letter: "D",  min: 55, pts: 1.5, cls: "medium" },
+    { letter: "D-", min: 50, pts: 1.0, cls: "medium" },
+    { letter: "F",  min: 0,  pts: 0.0, cls: "hard" }
+  ];
+
+  function ensureCustomGpa() {
+    if (!progress.customGpa || typeof progress.customGpa !== "object") {
+      progress.customGpa = structuredClone(defaultState.customGpa);
+    }
+    if (!Array.isArray(progress.customGpa.courses)) {
+      progress.customGpa.courses = [];
+    }
+    return progress.customGpa;
+  }
+
+  function renderGpaCalculatorView() {
+    const vc = document.getElementById("viewContainer");
+    const cfg = ensureCustomGpa();
+    const scale = (Array.isArray(cfg.scale) && cfg.scale.length)
+      ? [...cfg.scale].sort((a, b) => b.min - a.min)
+      : DEFAULT_GPA_SCALE;
+    const maxGpa = Number(cfg.maxGpa) > 0 ? Number(cfg.maxGpa) : 4.0;
+    const minFinalPass = Number(cfg.minFinalPass) >= 0 ? Number(cfg.minFinalPass) : 15;
+    const oldCredits = Math.max(0, Number(cfg.oldCredits) || 0);
+    const oldCgpa = Math.max(0, Math.min(maxGpa, Number(cfg.oldCgpa) || 0));
+    const degreeCredits = Math.max(1, Number(cfg.degreeCredits) || 134);
+
+    const resolveBand = (pct, finalScore, finalMax) => {
+      if (minFinalPass > 0 && finalMax >= minFinalPass && finalScore < minFinalPass) {
+        return { letter: `F (<${minFinalPass})`, pts: 0, cls: "hard" };
+      }
+      for (const b of scale) {
+        if (pct >= Number(b.min)) return { letter: b.letter, pts: Number(b.pts), cls: b.cls || "medium" };
+      }
+      return { letter: "F", pts: 0, cls: "hard" };
+    };
+
+    const standingFor = gpa => {
+      const ratio = gpa / maxGpa;
+      if (ratio >= 0.875) return "Excellent";
+      if (ratio >= 0.75) return "Very Good";
+      if (ratio >= 0.625) return "Good";
+      if (ratio >= 0.5) return "Pass";
+      if (ratio >= 0.25) return "Weak";
+      return "Very Weak";
+    };
+
+    const needFor = (cw, cwMax, finalMax, targetPct, enforceFinal) => {
+      const totMax = cwMax + finalMax;
+      if (totMax <= 0) return "—";
+      const targetPts = (targetPct / 100) * totMax;
+      const raw = Math.ceil(targetPts - cw);
+      const n = enforceFinal ? Math.max(minFinalPass, raw) : raw;
+      if (n > finalMax) return "—";
+      if (n <= 0) return "Done";
+      return String(n);
+    };
+
+    let termCredits = 0;
+    let termQualityPts = 0;
+    const rowsHtml = cfg.courses.map((c, idx) => {
+      const cr = Math.max(0, Number(c.credits) || 0);
+      const cwMax = Math.max(0, Number(c.cwMax) || 50);
+      const finalMax = Math.max(0, Number(c.finalMax) || 50);
+      const cw = Math.max(0, Math.min(cwMax, Number(c.cw) || 0));
+      const fin = Math.max(0, Math.min(finalMax, Number(c.final) || 0));
+      const tot = cw + fin;
+      const totMax = cwMax + finalMax;
+      const pct = totMax > 0 ? (tot / totMax) * 100 : 0;
+      const band = resolveBand(pct, fin, finalMax);
+      termCredits += cr;
+      termQualityPts += band.pts * cr;
+      return `
+        <tr>
+          <td>
+            <input type="text" class="gpa-input name" value="${escHtml(c.name || "")}" data-gpa-field="name" data-gpa-idx="${idx}" aria-label="Course name" />
+          </td>
+          <td class="mono-num">
+            <input type="number" class="gpa-input num" min="0" max="12" step="0.5" value="${cr}" data-gpa-field="credits" data-gpa-idx="${idx}" aria-label="Credits" />
+          </td>
+          <td class="mono-num">
+            <input type="number" class="gpa-input num" min="0" max="${cwMax}" step="0.5" value="${cw}" data-gpa-field="cw" data-gpa-idx="${idx}" aria-label="Coursework score" />
+            <span class="gpa-sep">/</span>
+            <input type="number" class="gpa-input num sm" min="0" max="200" step="1" value="${cwMax}" data-gpa-field="cwMax" data-gpa-idx="${idx}" aria-label="Coursework max" />
+          </td>
+          <td class="mono-num">
+            <input type="number" class="gpa-input num" min="0" max="${finalMax}" step="0.5" value="${fin}" data-gpa-field="final" data-gpa-idx="${idx}" aria-label="Final score" />
+            <span class="gpa-sep">/</span>
+            <input type="number" class="gpa-input num sm" min="0" max="200" step="1" value="${finalMax}" data-gpa-field="finalMax" data-gpa-idx="${idx}" aria-label="Final max" />
+          </td>
+          <td class="mono-num"><strong>${tot.toFixed(tot % 1 ? 1 : 0)}</strong> / ${totMax} <span class="gpa-pct">(${pct.toFixed(1)}%)</span></td>
+          <td><span class="badge ${band.cls}">${escHtml(band.letter)} (${band.pts.toFixed(2)})</span></td>
+          <td class="mono-num" title="Final score needed for 50% / 80% / 92%">${needFor(cw, cwMax, finalMax, 50, true)} / ${needFor(cw, cwMax, finalMax, 80, false)} / ${needFor(cw, cwMax, finalMax, 92, false)}</td>
+          <td>
+            <button class="util-btn small danger" data-gpa-del="${idx}" type="button" title="Remove course">✕</button>
+          </td>
+        </tr>
+      `;
+    }).join("");
+
+    const sgpa = termCredits > 0 ? termQualityPts / termCredits : 0;
+    const totalCredits = oldCredits + termCredits;
+    const newCgpa = totalCredits > 0 ? ((oldCredits * oldCgpa) + termQualityPts) / totalCredits : oldCgpa;
+    const delta = newCgpa - oldCgpa;
+    const deltaStr = `${delta >= 0 ? "+" : ""}${delta.toFixed(3)}`;
+    const deltaCls = delta > 0.0005 ? "easy" : delta < -0.0005 ? "hard" : "mono";
+    const hasLocalPrivate = Boolean(window.LOCAL_GRADES && window.LOCAL_GRADES.courses);
+
+    const scaleRowsHtml = scale.map((b, i) => `
+      <tr>
+        <td><input type="text" class="gpa-input num" value="${escHtml(b.letter)}" data-scale-field="letter" data-scale-idx="${i}" /></td>
+        <td><input type="number" class="gpa-input num" min="0" max="100" step="1" value="${b.min}" data-scale-field="min" data-scale-idx="${i}" />%</td>
+        <td><input type="number" class="gpa-input num" min="0" max="${maxGpa}" step="0.05" value="${b.pts}" data-scale-field="pts" data-scale-idx="${i}" /></td>
+      </tr>
+    `).join("");
+
+    vc.innerHTML = `
+      <div class="archive-shell">
+        <div class="archive-header">
+          <div>
+            <h2 class="archive-title">Customizable GPA Calculator</h2>
+            <p class="archive-sub">Saved only in your browser — no personal courses or grades are hardcoded in the site (safe to push to GitHub).</p>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            <button id="gpaAddCourseBtn" class="btn primary" type="button">+ Add Course</button>
+            ${hasLocalPrivate ? `<button id="gpaImportLocalBtn" class="btn" type="button">Load My GPA</button>` : ""}
+            <button id="gpaExportBtn" class="util-btn small" type="button">Export JSON</button>
+            <button id="gpaImportBtn" class="util-btn small" type="button">Import JSON</button>
+            <button id="gpaResetBtn" class="util-btn small danger" type="button">Reset Blank</button>
+            <input id="gpaImportFile" type="file" accept="application/json" hidden />
+          </div>
+        </div>
+
+        <div class="gpa-controls-bar">
+          <label>Completed credits
+            <input type="number" min="0" max="300" step="1" value="${oldCredits}" id="gpaOldCredits" class="gpa-input num" />
+          </label>
+          <label>Current CGPA
+            <input type="number" min="0" max="${maxGpa}" step="0.01" value="${oldCgpa.toFixed(2)}" id="gpaOldCgpa" class="gpa-input num" />
+          </label>
+          <label>Degree target (cr)
+            <input type="number" min="1" max="300" step="1" value="${degreeCredits}" id="gpaDegreeTarget" class="gpa-input num" />
+          </label>
+          <label>Max GPA scale
+            <input type="number" min="1" max="10" step="0.5" value="${maxGpa}" id="gpaMaxScale" class="gpa-input num" />
+          </label>
+          <label>Min final to pass
+            <input type="number" min="0" max="100" step="1" value="${minFinalPass}" id="gpaMinFinal" class="gpa-input num" />
+          </label>
+        </div>
+
+        <div class="gpa-stats-strip">
+          <div class="gpa-stat-card">
+            <span class="gpa-stat-label">Term Credits</span>
+            <span class="gpa-stat-val mono-num">${termCredits}</span>
+          </div>
+          <div class="gpa-stat-card">
+            <span class="gpa-stat-label">Term SGPA</span>
+            <span class="gpa-stat-val mono-num">${sgpa.toFixed(3)}</span>
+          </div>
+          <div class="gpa-stat-card">
+            <span class="gpa-stat-label">Projected CGPA</span>
+            <span class="gpa-stat-val mono-num">${newCgpa.toFixed(2)} <span class="badge ${deltaCls}" style="font-size:11px;vertical-align:middle">${deltaStr}</span></span>
+          </div>
+          <div class="gpa-stat-card">
+            <span class="gpa-stat-label">Standing · Progress</span>
+            <span class="gpa-stat-val" style="font-size:1.02rem">${escHtml(standingFor(newCgpa))} · ${totalCredits}/${degreeCredits} cr</span>
+          </div>
+        </div>
+
+        <div class="ledger-shell" style="margin-bottom:18px">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Course Name</th>
+                  <th>Credits</th>
+                  <th>Coursework</th>
+                  <th>Final Exam</th>
+                  <th>Total</th>
+                  <th>Grade</th>
+                  <th>Need (50% / 80% / 92%)</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rowsHtml || `<tr><td colspan="8" class="muted-note" style="text-align:center;padding:20px">No courses added yet. Click <strong>+ Add Course</strong> to build your own GPA plan.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <details class="gpa-scale-details">
+          <summary>Customize Grading Scale (default: 4.0 scale)</summary>
+          <div class="table-wrap" style="margin-top:10px">
+            <table class="data-table" style="max-width:460px">
+              <thead>
+                <tr><th>Letter</th><th>Min %</th><th>Points</th></tr>
+              </thead>
+              <tbody>${scaleRowsHtml}</tbody>
+            </table>
+          </div>
+          <div style="margin-top:10px">
+            <button id="gpaResetScaleBtn" class="util-btn small" type="button">Restore Default 4.0 Scale</button>
+          </div>
+        </details>
+      </div>
+    `;
+
+    // Bind global config inputs
+    const bindCfg = (id, key, min, max) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.onchange = () => {
+        let v = Number(el.value);
+        if (isNaN(v)) v = min;
+        v = Math.max(min, Math.min(max, v));
+        cfg[key] = v;
+        saveProgress();
+        renderGpaCalculatorView();
+      };
+    };
+    bindCfg("gpaOldCredits", "oldCredits", 0, 300);
+    bindCfg("gpaOldCgpa", "oldCgpa", 0, maxGpa);
+    bindCfg("gpaDegreeTarget", "degreeCredits", 1, 300);
+    bindCfg("gpaMaxScale", "maxGpa", 1, 10);
+    bindCfg("gpaMinFinal", "minFinalPass", 0, 100);
+
+    // Bind course row inputs
+    vc.querySelectorAll("[data-gpa-field]").forEach(inp => {
+      inp.onchange = () => {
+        const idx = Number(inp.dataset.gpaIdx);
+        const field = inp.dataset.gpaField;
+        const c = cfg.courses[idx];
+        if (!c) return;
+        c[field] = field === "name" ? inp.value : Math.max(0, Number(inp.value) || 0);
+        saveProgress();
+        renderGpaCalculatorView();
+      };
+    });
+
+    vc.querySelectorAll("[data-gpa-del]").forEach(btn => {
+      btn.onclick = () => {
+        cfg.courses.splice(Number(btn.dataset.gpaDel), 1);
+        saveProgress();
+        renderGpaCalculatorView();
+      };
+    });
+
+    vc.querySelectorAll("[data-scale-field]").forEach(inp => {
+      inp.onchange = () => {
+        if (!Array.isArray(cfg.scale) || !cfg.scale.length) {
+          cfg.scale = structuredClone(DEFAULT_GPA_SCALE);
+        }
+        const i = Number(inp.dataset.scaleIdx);
+        const f = inp.dataset.scaleField;
+        cfg.scale[i][f] = f === "letter" ? inp.value.trim() : (Number(inp.value) || 0);
+        saveProgress();
+        renderGpaCalculatorView();
+      };
+    });
+
+    document.getElementById("gpaAddCourseBtn").onclick = () => {
+      cfg.courses.push({
+        id: `c-${Date.now()}`,
+        name: `Course ${cfg.courses.length + 1}`,
+        credits: 3,
+        cw: 0,
+        cwMax: 50,
+        final: 0,
+        finalMax: 50
+      });
+      saveProgress();
+      renderGpaCalculatorView();
+    };
+
+    const resetScaleBtn = document.getElementById("gpaResetScaleBtn");
+    if (resetScaleBtn) {
+      resetScaleBtn.onclick = () => {
+        cfg.scale = null;
+        saveProgress();
+        renderGpaCalculatorView();
+      };
+    }
+
+    const impLocalBtn = document.getElementById("gpaImportLocalBtn");
+    if (impLocalBtn && window.LOCAL_GRADES && window.LOCAL_GRADES.courses) {
+      impLocalBtn.onclick = () => {
+        const g = window.LOCAL_GRADES;
+        cfg.oldCredits = Number(g.defaultOldCredits) || 0;
+        cfg.oldCgpa = Number(g.currentCumulativeGPA) || 0;
+        cfg.degreeCredits = Number(g.totalDegreeCredits) || 134;
+        cfg.courses = getCoursesList().filter(c => g.courses[c.id]).map(c => {
+          const gc = g.courses[c.id];
+          return {
+            id: c.id,
+            name: c.name,
+            credits: gc.credits || g.defaultCourseCredits || 3,
+            cw: gc.coursework || 0,
+            cwMax: 50,
+            final: gc.defaultFinalEstimate || 0,
+            finalMax: 50
+          };
+        });
+        saveProgress();
+        renderGpaCalculatorView();
+        showToast("Loaded local private grades into browser storage");
+      };
+    }
+
+    document.getElementById("gpaExportBtn").onclick = () => {
+      const blob = new Blob([JSON.stringify(cfg, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `custom-gpa-${todayIso()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("GPA setup exported");
+    };
+
+    document.getElementById("gpaImportBtn").onclick = () => document.getElementById("gpaImportFile").click();
+    document.getElementById("gpaImportFile").onchange = e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          progress.customGpa = Object.assign(structuredClone(defaultState.customGpa), parsed);
+          saveProgress();
+          renderGpaCalculatorView();
+          showToast("GPA setup imported");
+        } catch {
+          showToast("Invalid JSON file");
+        }
+      };
+      reader.readAsText(file);
+    };
+
+    document.getElementById("gpaResetBtn").onclick = () => {
+      if (!confirm("Reset the GPA calculator to blank default values?")) return;
+      progress.customGpa = structuredClone(defaultState.customGpa);
+      saveProgress();
+      renderGpaCalculatorView();
+      showToast("GPA calculator reset to blank");
+    };
+  }
+
+  /* ==================== ALL LEVELS & PDFs OVERVIEW (L1–L4) ==================== */
+  function renderArchiveView() {
+    const vc = document.getElementById("viewContainer");
+    const archiveAll = window.ARCHIVE_DATA || {};
+    const activeLvlKey = ui.archiveLevel || "level-2";
+    const lvlData = archiveAll[activeLvlKey];
+
+    // Live college-wide summary across all 4 levels
+    const l1 = archiveAll["level-1"]?.courses || [];
+    const l2 = archiveAll["level-2"]?.courses || [];
+    const l3Courses = getCoursesList();
+    const l3Notes = l3Courses.reduce((s, c) => {
+      const lib = getLibrary(c.id);
+      if (!lib) return s;
+      return s + (lib.lectureNotes?.length || 0) + (lib.cheatsheets?.length || 0) + (lib.sectionNotes?.length || 0) + (lib.extraNotes?.length || 0);
+    }, 0);
+    const l3Files = l3Courses.reduce((s, c) => s + ((getLibrary(c.id)?.pdfs?.length) || 0), 0);
+    const sumLvl = list => ({
+      courses: list.length,
+      notes: list.reduce((s, c) => s + c.lectures.length + c.cheatsheets.length + c.sections.length, 0),
+      files: list.reduce((s, c) => s + c.pdfs.length, 0)
+    });
+    const l1S = sumLvl(l1);
+    const l2S = sumLvl(l2);
+
+    const overviewStrip = `
+      <div class="uni-overview-strip">
+        <button class="uni-lvl-card ${activeLvlKey === "level-1" ? "active" : ""}" data-alvl="level-1" type="button">
+          <div class="uni-lvl-head"><strong>Level 1</strong><span class="badge mono">Archive</span></div>
+          <div class="uni-lvl-meta">${l1S.courses} courses · ${l1S.notes} notes · ${l1S.files} files</div>
+        </button>
+        <button class="uni-lvl-card ${activeLvlKey === "level-2" ? "active" : ""}" data-alvl="level-2" type="button">
+          <div class="uni-lvl-head"><strong>Level 2</strong><span class="badge mono">Archive</span></div>
+          <div class="uni-lvl-meta">${l2S.courses} courses · ${l2S.notes} notes · ${l2S.files} files</div>
+        </button>
+        <button class="uni-lvl-card active-term" id="jumpLevel3Btn" type="button">
+          <div class="uni-lvl-head"><strong>Level 3</strong><span class="badge easy">Active · Term 1</span></div>
+          <div class="uni-lvl-meta">${l3Courses.length} courses · ${l3Notes} notes · ${l3Files} files</div>
+        </button>
+        <div class="uni-lvl-card upcoming">
+          <div class="uni-lvl-head"><strong>Level 4</strong><span class="badge mono">Upcoming</span></div>
+          <div class="uni-lvl-meta">0 courses · Ready for future terms</div>
+        </div>
+      </div>
+    `;
+
+    if (!lvlData || !Array.isArray(lvlData.courses) || !lvlData.courses.length) {
+      vc.innerHTML = `
+        <div class="archive-shell">
+          <div class="archive-header">
+            <h2 class="archive-title">All Levels &amp; PDFs</h2>
+            <p class="archive-sub">Archive data bundles not found. Run <code>node build-archive.js</code> inside Exam Hub.</p>
+          </div>
+          ${overviewStrip}
+        </div>
+      `;
+      const j3 = document.getElementById("jumpLevel3Btn");
+      if (j3) j3.onclick = () => navigate("dashboard");
+      return;
+    }
+
+    const activeCourse = ui.archiveCourseId
+      ? lvlData.courses.find(c => c.id === ui.archiveCourseId) || null
+      : null;
+
+    if (!activeCourse) {
+      const terms = ["First Term", "Second Term"];
+      vc.innerHTML = `
+        <div class="archive-shell">
+          <div class="archive-header">
+            <div>
+              <h2 class="archive-title">All Levels &amp; PDFs</h2>
+              <p class="archive-sub">Full college content overview — your active focus remains Level 3 Term 1.</p>
+            </div>
+            <div class="archive-level-switch" role="tablist" aria-label="Archive level">
+              <button class="archive-lvl-btn ${activeLvlKey === "level-2" ? "active" : ""}" data-alvl="level-2" type="button">Level 2</button>
+              <button class="archive-lvl-btn ${activeLvlKey === "level-1" ? "active" : ""}" data-alvl="level-1" type="button">Level 1</button>
+            </div>
+          </div>
+
+          ${overviewStrip}
+
+          ${terms.map(term => {
+            const list = lvlData.courses.filter(c => c.term === term);
+            if (!list.length) return "";
+            return `
+              <div class="archive-term-group">
+                <h3 class="archive-term-heading">${escHtml(lvlData.label)} · ${escHtml(term)}</h3>
+                <div class="archive-grid">
+                  ${list.map(c => `
+                    <button class="archive-course-card" data-acourse="${escHtml(c.id)}" type="button">
+                      <div class="archive-course-name">${escHtml(c.name)}</div>
+                      <div class="archive-course-stats">
+                        ${c.lectures.length} lecs · ${c.cheatsheets.length} cheatsheets · ${c.sections.length} labs/sec · ${c.pdfs.length} files
+                      </div>
+                    </button>
+                  `).join("")}
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+
+      const j3 = document.getElementById("jumpLevel3Btn");
+      if (j3) j3.onclick = () => navigate("dashboard");
+      vc.querySelectorAll("[data-alvl]").forEach(btn => {
+        btn.onclick = () => {
+          ui.archiveLevel = btn.dataset.alvl;
+          ui.archiveCourseId = null;
+          ui.archiveNoteId = null;
+          renderArchiveView();
+        };
+      });
+      vc.querySelectorAll("[data-acourse]").forEach(btn => {
+        btn.onclick = () => {
+          ui.archiveCourseId = btn.dataset.acourse;
+          ui.archiveTab = "lectures";
+          ui.archiveNoteId = null;
+          renderArchiveView();
+        };
+      });
+      return;
+    }
+
+    const tabs = [
+      { id: "lectures", label: `Lectures (${activeCourse.lectures.length})` },
+      { id: "cheatsheets", label: `Cheatsheets (${activeCourse.cheatsheets.length})` },
+      { id: "sections", label: `Sections & Labs (${activeCourse.sections.length})` },
+      { id: "files", label: `Source Files (${activeCourse.pdfs.length})` },
+      { id: "profile", label: "Profile" }
+    ];
+    const tab = tabs.some(t => t.id === ui.archiveTab) ? ui.archiveTab : "lectures";
+    let items = [];
+    if (tab === "lectures") items = activeCourse.lectures;
+    else if (tab === "cheatsheets") items = activeCourse.cheatsheets;
+    else if (tab === "sections") items = activeCourse.sections;
+
+    let bodyHtml = "";
+    if (tab === "profile") {
+      bodyHtml = activeCourse.profile
+        ? `
+          <div class="archive-reader-toolbar">
+            <span class="archive-note-title">${escHtml(activeCourse.profile.title)}</span>
+            <a class="util-btn small" href="${obsidianUrl(activeCourse.profile.vaultPath)}">Open in Obsidian</a>
+          </div>
+          <div class="obsidian-rendered archive-rendered">${renderObsidianMarkdown(activeCourse.profile.markdown)}</div>
+        `
+        : `<p class="muted-note">No course profile found.</p>`;
+    } else if (tab === "files") {
+      bodyHtml = activeCourse.pdfs.length
+        ? `<div class="archive-files-list">${activeCourse.pdfs.map(f => `
+            <a class="archive-file-row" href="${escHtml(f.href)}" target="_blank" rel="noopener">
+              <span class="archive-file-name">${escHtml(f.name)}</span>
+              <span class="archive-file-meta">${escHtml(f.category)} · ${f.sizeKB >= 1024 ? (f.sizeKB / 1024).toFixed(1) + " MB" : f.sizeKB + " KB"}</span>
+            </a>
+          `).join("")}</div>`
+        : `<p class="muted-note">No source files in this course.</p>`;
+    } else if (!items.length) {
+      bodyHtml = `<p class="muted-note">No markdown notes in this section yet.</p>`;
+    } else {
+      const selected = items.find(i => i.id === ui.archiveNoteId) || items[0];
+      bodyHtml = `
+        <div class="archive-split">
+          <div class="archive-note-list">
+            ${items.map(i => `
+              <button class="archive-note-btn ${i.id === selected.id ? "active" : ""}" data-anote="${escHtml(i.id)}" type="button">
+                ${escHtml(i.title)}
+              </button>
+            `).join("")}
+          </div>
+          <div class="archive-note-pane">
+            <div class="archive-reader-toolbar">
+              <span class="archive-note-title">${escHtml(selected.title)}</span>
+              <a class="util-btn small" href="${obsidianUrl(selected.vaultPath)}">Open in Obsidian</a>
+            </div>
+            <div class="obsidian-rendered archive-rendered">${renderObsidianMarkdown(selected.markdown)}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    vc.innerHTML = `
+      <div class="archive-shell">
+        <div class="archive-header">
+          <div>
+            <button id="archiveBackBtn" class="archive-back-btn" type="button">← Back to ${escHtml(lvlData.label)} Archive</button>
+            <h2 class="archive-title">${escHtml(activeCourse.name)}</h2>
+            <p class="archive-sub">${escHtml(lvlData.label)} · ${escHtml(activeCourse.term)}</p>
+          </div>
+        </div>
+        <div class="archive-tabs">
+          ${tabs.map(t => `
+            <button class="archive-tab-btn ${tab === t.id ? "active" : ""}" data-atab="${escHtml(t.id)}" type="button">${escHtml(t.label)}</button>
+          `).join("")}
+        </div>
+        <div class="archive-body">${bodyHtml}</div>
+      </div>
+    `;
+
+    document.getElementById("archiveBackBtn").onclick = () => {
+      ui.archiveCourseId = null;
+      ui.archiveNoteId = null;
+      renderArchiveView();
+    };
+    vc.querySelectorAll("[data-atab]").forEach(btn => {
+      btn.onclick = () => {
+        ui.archiveTab = btn.dataset.atab;
+        ui.archiveNoteId = null;
+        renderArchiveView();
+      };
+    });
+    vc.querySelectorAll("[data-anote]").forEach(btn => {
+      btn.onclick = () => {
+        ui.archiveNoteId = btn.dataset.anote;
+        renderArchiveView();
+      };
+    });
+
+    renderMath(vc);
+    fitWideEquations(vc);
   }
 
   function init() {
